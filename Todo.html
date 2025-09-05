@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>TO DO IN NODE</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+
+<body class="bg-gray-100 min-h-screen flex flex-col items-center py-10">
+  <h1 class="text-4xl mb-4 bg-green-300 px-4 py-2 rounded">NODE JS TO-DO APP</h1>
+
+  <div class="w-full max-w-xl bg-slate-400 flex gap-4 items-center px-4 py-4 rounded mb-8">
+    <input type="text" id="task" placeholder="Write your task here..."
+      class="flex-1 bg-slate-50 h-12 px-4 text-xl rounded shadow" />
+    <button class="px-6 py-3 bg-orange-500 text-white text-xl font-bold rounded hover:bg-orange-600" id="add">ADD</button>
+  </div>
+
+  <div class="tasks grid grid-cols-1 gap-4 w-full max-w-xl"></div>
+
+
+    <script>
+        const taskInput = document.getElementById("task")
+        const addBtn = document.getElementById("add")
+        const tasksTag = document.querySelector(".tasks")
+
+        let editId = null
+
+        addBtn.addEventListener("click", async () => {
+            let task = taskInput.value.trim()
+            if (task) {
+                if (editId) {
+                    //update
+                    let response = await fetch("/updateTask", {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ id: editId, task })
+                    })
+                    let data = await response.json()
+                    //remove the editID
+                    editId = null
+                    addBtn.innerHTML = "ADD"
+                    addBtn.style.backgroundColor = "orange"
+                    //get all tasks
+                    getAllTasks()
+                } else {
+                    //add
+                    let response = await fetch("/newTask", {
+                        method: "POST",
+                        headers: { "Content-Type": "plain/text" },
+                        body: task
+                    })
+                    let data = await response.json()
+
+                    //get all tasks
+                    getAllTasks()
+                }
+            } else {
+                alert("Write Your Task Before Adding")
+            }
+            taskInput.value = ""
+        })
+
+        async function getAllTasks() {
+            try {
+                let response = await fetch("/allTasks")
+                let data = await response.json()
+                displayTasks(data)
+            } catch (error) {
+                console.log(error)
+            }
+        }
+
+        getAllTasks()
+
+        function displayTasks(todo) {
+            let str = ``
+            todo.forEach((ele, i) => {
+                str += `
+                <div class="bg-pink-200 shadow-md shadow-slate-700 flex  px-10 h-20 flex justify-between items-center rounded-md"> 
+                  <div class="text-3xl">${ele.task}</div>
+                  <div>
+                    <button class="px-4 py-2 bg-blue-500 text-white font-bold rounded-sm me-2 cursor-pointer hover:bg-blue-600" onclick="editTask(${ele.id})">EDIT</button>
+                    <button class="px-4 py-2 bg-red-500 text-white font-bold rounded-sm cursor-pointer hover:bg-red-600" onclick="deleteTask(${ele.id})">DEL</button>
+                    </div>
+                 </div>
+                `
+            })
+            tasksTag.innerHTML = str
+        }
+
+        async function deleteTask(id) {
+            let response = await fetch("/deleteTask", {
+                method: "DELETE",
+                headers: { "Content-Type": "plain/text" },
+                body: id
+            })
+            let data = await response.json()
+            // alert(data.message)
+            getAllTasks()
+        }
+
+        async function editTask(id) {
+
+            editId = id
+
+            let response = await fetch("/getEditTask", {
+                method: "POST",
+                headers: { "Content-Type": "plain/text" },
+                body: id
+            })
+            let data = await response.json()
+
+            taskInput.value = data.task
+            addBtn.innerHTML = "UPDATE"
+            addBtn.style.backgroundColor = "green"
+        }
+    </script>
+</body>
+
+</html>
